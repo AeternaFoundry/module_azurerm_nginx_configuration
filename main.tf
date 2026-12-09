@@ -20,5 +20,15 @@ resource "azurerm_nginx_configuration" "nginx_configurations" {
       virtual_path = protected_file.value.virtual_path
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

@@ -12,6 +12,11 @@ Optional:
     - protected_file (block):
         - content (required)
         - virtual_path (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -26,6 +31,61 @@ EOT
       content      = string
       virtual_path = string
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.nginx_configurations : (
+        v.config_file == null || alltrue([for item in v.config_file : (can(base64decode(item.content)))])
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.nginx_configurations : (
+        v.config_file == null || alltrue([for item in v.config_file : (length(item.virtual_path) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.nginx_configurations : (
+        v.protected_file == null || alltrue([for item in v.protected_file : (can(base64decode(item.content)))])
+      )
+    ])
+    error_message = "must be valid base64"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.nginx_configurations : (
+        v.protected_file == null || alltrue([for item in v.protected_file : (length(item.virtual_path) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.nginx_configurations : (
+        v.package_data == null || (length(v.package_data) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.nginx_configurations : (
+        length(v.root_file) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
